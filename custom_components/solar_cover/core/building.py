@@ -34,21 +34,21 @@ class Building:
     height_cm: float = 0.0
     """Altura do topo do prédio acima do piso de referência da cortina."""
     azimuth_from: float = 0.0
-    """Início da faixa de azimutes em que o prédio é visto da cortina."""
+    """Início da faixa de azimutes em que o prédio é visto da cortina (= fim: sem limite)."""
     azimuth_to: float = 0.0
     """Fim da faixa (a ordem dos dois azimutes não importa; ver ``covers``)."""
 
     @property
     def configured(self) -> bool:
-        """Só vale com distância, altura e uma faixa de azimute não vazia."""
-        return (
-            self.distance_cm > 0
-            and self.height_cm > 0
-            and self.azimuth_from % 360.0 != self.azimuth_to % 360.0
-        )
+        """Só vale com distância e altura positivas."""
+        return self.distance_cm > 0 and self.height_cm > 0
 
     def covers(self, azimuth: float) -> bool:
         """O sol, neste azimute, está atrás do prédio?
+
+        Azimutes de início e fim iguais (o padrão, 0 e 0) significam sem limite: a
+        parede é suposta ao longo de toda a fachada, e o ângulo do sol já faz a sombra
+        sumir quando ele fica muito oblíquo.
 
         A faixa é sempre o arco menor (até 180°) entre os dois azimutes: um prédio
         não ocupa mais que meia volta da vista, então início e fim trocados de lugar
@@ -56,6 +56,8 @@ class Building:
         """
         if not self.configured:
             return False
+        if self.azimuth_from % 360.0 == self.azimuth_to % 360.0:
+            return True  # sem limite de azimute: a parede vale para toda a fachada
         start, end = self.azimuth_from % 360.0, self.azimuth_to % 360.0
         if (end - start) % 360.0 > 180.0:
             start, end = end, start

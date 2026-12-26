@@ -136,9 +136,19 @@ def test_fora_da_faixa_de_azimute_nao_ha_sombra() -> None:
 
 
 def test_prédio_desconfigurado_nao_faz_nada() -> None:
-    for building in (Building(), replace(WALL, azimuth_to=251), replace(WALL, height_cm=0)):
+    for building in (Building(), replace(WALL, height_cm=0), replace(WALL, distance_cm=0)):
         assert not building.configured
         assert decide(replace(BASE, building=building)).shadow_height is None
+
+
+def test_azimutes_iguais_significam_sem_limite() -> None:
+    open_wall = replace(WALL, azimuth_from=0, azimuth_to=0)
+    assert open_wall.configured
+    assert all(open_wall.covers(az) for az in (0, 100, 235, 251, 289, 359))
+    # com o sol já fora da faixa antiga (28/11 às 17:20, 250,8° / 10,5°) a sombra segue valendo
+    decision = decide(replace(BASE, azimuth=250.8, elevation=10.5, building=open_wall))
+    assert decision.building_blocked
+    assert decision.position == 100
 
 
 def test_faixa_cruzando_o_norte() -> None:
