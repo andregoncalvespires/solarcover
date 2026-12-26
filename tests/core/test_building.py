@@ -53,10 +53,14 @@ def trace(
     for i in range(rays):
         z0 = opening * i / (rays - 1)
         if building is not None and building.covers(sun_az):
-            z_at_wall = z0 + fall * building.distance_cm / inward
-            if z_at_wall < building.height_cm:
-                shadow = max(shadow, z0)
-                continue
+            # distância horizontal até o plano da parede, por produto escalar (sem usar a fórmula)
+            wall = math.radians(FACADE + building.rotation)
+            toward_wall = math.sin(az) * math.sin(wall) + math.cos(az) * math.cos(wall)
+            if toward_wall > 0.05:
+                z_at_wall = z0 + fall * (building.distance_cm / toward_wall) / math.cos(el)
+                if z_at_wall < building.height_cm:
+                    shadow = max(shadow, z0)
+                    continue
         z_door = z0 - fall * GEO.door_distance / inward
         if z_door >= 0:
             hits.append(z_door)
@@ -169,3 +173,58 @@ def test_inicio_e_fim_trocados_dao_o_mesmo_resultado() -> None:
     for azimuth in (240, 251, 266, 289, 300):
         assert swapped.covers(azimuth) == WALL.covers(azimuth)
     assert swapped.covers(266) and not swapped.covers(300)
+
+
+# Parede girada, como medida em campo: topo 11,5 m, a 13,7 m, normal a 42° da fachada.
+ROTATED = Building(distance_cm=1370, height_cm=1150, rotation=42)
+FIELD_POINTS = [  # (azimute, elevação, altura da sombra na cortina em cm), das fotos
+    (262.4, 26.2, 110),  # 02/11 15:59
+    (261.6, 23.7, 210),  # 02/11 16:10
+    (251.56, 20.89, 94),  # 26/12 16:48
+    (251.2, 19.43, 163),  # 26/12 16:54:31
+    (250.95, 18.44, 211),  # 26/12 16:59
+]
+
+
+@pytest.mark.parametrize(("azimuth", "elevation", "height"), FIELD_POINTS)
+def test_parede_girada_reproduz_as_fotos(azimuth: float, elevation: float, height: float) -> None:
+    decision = decide(
+        replace(BASE, facade_azimuth=270, azimuth=azimuth, elevation=elevation, building=ROTATED)
+    )
+    assert decision.shadow_height == pytest.approx(height, abs=6)
+
+
+def test_parede_paralela_nao_reproduz_as_fotos() -> None:
+    """A mesma altura/distância em parede paralela erra dezenas de centímetros."""
+    parallel = replace(ROTATED, rotation=0)
+    errors = [
+        abs(
+            (
+                decide(
+                    replace(BASE, facade_azimuth=270, azimuth=a, elevation=e, building=parallel)
+                ).shadow_height
+            )
+            - h
+        )
+        for a, e, h in FIELD_POINTS
+    ]
+    assert max(errors) > 60
+
+
+@pytest.mark.parametrize("azimuth", [251, 255, 262, 270, 285])
+@pytest.mark.parametrize("elevation", [12, 18, 24, 30, 36])
+def test_parede_girada_confere_com_o_traçado(azimuth: float, elevation: float) -> None:
+    decision = decide(replace(BASE, azimuth=azimuth, elevation=elevation, building=ROTATED))
+    _, shadow = trace(sun_az=azimuth, sun_el=elevation, position=100, building=ROTATED, rays=24001)
+    if decision.shadow_height is None:
+        assert shadow == 0
+    else:
+        expected = min(max(decision.shadow_height, 0), GEO.beam_height)
+        assert shadow == pytest.approx(expected, abs=0.5)
+
+
+def test_sol_atras_da_parede_nao_faz_sombra() -> None:
+    wall = replace(ROTATED, rotation=89)  # normal a 7°: o sol a 250° está atrás do plano
+    decision = decide(replace(BASE, azimuth=250, elevation=20, building=wall))
+    assert decision.shadow_height is None
+    assert decision.reason is Reason.GEOMETRIC

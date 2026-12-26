@@ -7,7 +7,6 @@ critérios são sempre avaliados e devolvidos em ``checks`` para diagnóstico.
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -118,8 +117,12 @@ def decide(inp: DecisionInput) -> Decision:
         and sun.profile_angle is not None
         and inp.building.covers(inp.azimuth)
     ):
-        shadow_height = inp.building.shadow_height(math.tan(math.radians(sun.profile_angle)))
-        wall_blocked = shadow_height - inp.margin_cm >= inp.geometry.beam_height
+        shadow_height = inp.building.shadow_height(
+            azimuth=inp.azimuth, elevation=inp.elevation, facade_azimuth=inp.facade_azimuth
+        )
+        wall_blocked = (
+            shadow_height is not None and shadow_height - inp.margin_cm >= inp.geometry.beam_height
+        )
 
     steps: list[tuple[Check, Reason]] = [
         (Check("sun_up", inp.elevation > 0, round(inp.elevation, 2)), Reason.SUN_BELOW_HORIZON),

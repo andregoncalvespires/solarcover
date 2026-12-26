@@ -114,18 +114,24 @@ mas cresce com o sol oblíquo, que a fórmula antiga ignorava. Se você compensa
 
 ## 7. Prédio como parede
 
-Hipótese: parede de topo plano, paralela à fachada, a `d` da cortina (na normal) e
-com o topo a `H` do piso de referência. Seguindo para trás um raio que cruza a cortina
-na altura `z`, ele chega à parede em `z + d · t`, com `t = tan(elev) / cos Δ` (a mesma
-tangente do ângulo de perfil). Ele passa por cima se `z + d·t ≥ H`; logo a sombra cobre
-a cortina até
+Hipótese: parede de topo plano com topo a `H` do piso de referência, a `d` da cortina
+(medida na normal da parede) e com a normal girada `ρ` em relação à normal da fachada
+(`ν = fachada + ρ`). Para o sol no azimute `a` e elevação `e`, o raio horizontal que
+sai da cortina em direção ao sol chega ao plano da parede depois de
 
 ```
-z_sombra = H − d · t
+L = d / cos(a − ν)
 ```
 
-Só os raios entre `z_sombra` e a borda `e` da cortina chegam ao vão, e um raio em `z`
-atinge a porta em `z − s`. Nenhum ilumina a porta se `e ≤ max(s, z_sombra) − margem`,
+e um raio que cruza a cortina na altura `z` está, na parede, em `z + L · tan e`. Ele passa
+por cima do prédio se isso for `≥ H`. Logo a sombra cobre a cortina até
+
+```
+z_sombra = H − L · tan e
+```
+
+Só os raios entre `z_sombra` e a borda `e_c` da cortina chegam ao vão, e um raio em `z`
+atinge a porta em `z − s`. Nenhum ilumina a porta se `e_c ≤ max(s, z_sombra) − margem`,
 portanto
 
 ```
@@ -133,30 +139,34 @@ posição = (max(s, z_sombra) − margem − 9) / 237 · 100
 ```
 
 Se `z_sombra − margem ≥ 230` o vão inteiro está na sombra e a posição é 100 %.
-A transição é contínua: um pouco antes desse ponto o limite já está perto de 230 cm.
+A transição é contínua. Se `cos(a − ν) ≤ 0,05` o sol está do lado de trás da parede e ela
+não faz sombra. Com `ρ = 0` a conta cai na da parede paralela, com
+`L · tan e = d · tan e / cos Δ`.
 
-### Estimativa a partir de medidas em campo (São Paulo, 31/10 e 02/11/2026)
+### Exemplo de calibração por fotos (fachada a 270°)
 
-Cada medida define um raio rasante ao topo. Com a ponta da sombra no chão a 6,5 m da
-cortina (31/10 14:31), e a borda da sombra na cortina a 1,10 m (02/11 15:59) e a
-2,10 m (02/11 16:10), o ajuste por mínimos quadrados deu `d ≈ 14,9 m`, `H ≈ 10,3 m`
-e elevação do topo ≈ 34,8°. Os valores individuais variam (a distância, entre 14 e
-17 m), porque o intervalo entre as medidas é curto; o **ângulo** é o bem determinado.
-Meça a distância com trena para fixá-la.
+Altura da borda da sombra na cortina, lida em fotos com horário (câmera) e comparada com
+a posição do sol calculada para a localização do HA:
 
-Resultado com `d = 14,9 m`, `H = 10,3 m`, margem 5 cm, em 02/11/2026:
+| Data / hora | Azimute | Elevação | Sombra (cm) |
+|---|---:|---:|---:|
+| 02/11 15:59 | 262,4° | 26,2° | 110 |
+| 02/11 16:10 | 261,6° | 23,7° | 210 |
+| 26/12 16:48 | 251,6° | 20,9° | 94 |
+| 26/12 16:54 | 251,2° | 19,4° | 163 |
+| 26/12 16:59 | 251,0° | 18,4° | 211 |
 
-| Hora | Sombra na cortina | Sem prédio | Com prédio | Motivo |
-|---|---:|---:|---:|---|
-| 15:45 | 0 | 29 % | 29 % | geometric |
-| 15:59 | 113 cm | 25 % | 42 % | building_edge |
-| 16:10 | 199 cm | 22 % | 78 % | building_edge |
-| 16:20 | 273 cm | 20 % | 100 % | building_shadow |
+O ajuste por mínimos quadrados de `(H, d, ν)` dá **H ≈ 11,5 m, d ≈ 13,7 m, ν ≈ 312°** (a
+parede está girada ≈ 42° em relação à fachada), com erro **menor que 1 cm** nos cinco
+pontos. Uma parede paralela, que só tem `(H, d)`, erra até 68 cm nos mesmos pontos.
+Duas medidas num mesmo dia, com azimutes parecidos, não separam `d` de `ν`; use dias e
+azimutes diferentes.
 
 ### Validação
 
-`tests/core/test_building.py` traça raios para trás até a parede, sem usar `Δ`, `φ`
-nem as fórmulas acima, e confirma que: a altura da sombra coincide; na posição
-calculada só passa um feixe de no máximo ≈ 1 cm (o arredondamento a 1 %); e abrir mais
-deixa sol chegar à porta. Também confere que a posição não salta na passagem para o
-bloqueio total.
+`tests/core/test_building.py` traça raios para trás até o plano da parede por produto
+escalar, sem usar a fórmula acima, e confirma que: a altura da sombra coincide (parede
+paralela e girada); na posição calculada só passa um feixe de no máximo ≈ 1 cm (o
+arredondamento a 1 %); abrir mais deixa sol chegar à porta; a posição não salta na
+passagem para o bloqueio total; e a parede girada reproduz as cinco medidas em campo
+com erro de até 6 cm, enquanto a paralela erra mais de 60 cm.

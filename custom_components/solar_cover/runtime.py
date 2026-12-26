@@ -30,6 +30,8 @@ class Settings:
     """m entre a cortina e o prédio vizinho (na normal da fachada); 0 desativa o modelo."""
     building_height: float = 0.0
     """m do topo do prédio acima do piso de referência da cortina; 0 desativa o modelo."""
+    building_rotation: float = 0.0
+    """° da normal da parede do prédio em relação à normal da fachada; 0 = paralela."""
     building_azimuth_from: float = 0.0
     building_azimuth_to: float = 0.0
     """Faixa de azimutes (°) em que o prédio é visto da cortina; iguais desativam o modelo."""

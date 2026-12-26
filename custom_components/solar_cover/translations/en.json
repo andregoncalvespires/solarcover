@@ -211,6 +211,9 @@
       },
       "building_azimuth_to": {
         "name": "Building azimuth to"
+      },
+      "building_rotation": {
+        "name": "Building wall rotation"
       }
     }
   }

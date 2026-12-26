@@ -211,6 +211,9 @@
       },
       "building_azimuth_to": {
         "name": "Azimute do prédio (fim)"
+      },
+      "building_rotation": {
+        "name": "Rotação da parede do prédio"
       }
     }
   }

@@ -305,6 +305,7 @@ class SolarCoverCoordinator(DataUpdateCoordinator[SolarCoverData]):
                 building=Building(
                     distance_cm=settings.building_distance * 100,
                     height_cm=settings.building_height * 100,
+                    rotation=settings.building_rotation,
                     azimuth_from=settings.building_azimuth_from,
                     azimuth_to=settings.building_azimuth_to,
                 ),

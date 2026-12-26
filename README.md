@@ -51,20 +51,25 @@ elevação é interpolada; fora deles não há obstrução. O sol só conta como
 O perfil de horizonte é um interruptor: abaixo do topo, o sol está bloqueado e a cortina
 abre. Na prática a sombra de um prédio sobe pela cortina aos poucos, e o sol ainda entra
 pela parte de cima do vão. Para seguir essa sombra, configure o prédio como uma parede de
-topo plano, paralela à fachada, nos *números* de configuração da cortina:
+topo plano nos *números* de configuração da cortina:
 
 | Número | O que é |
 |---|---|
-| Distância do prédio | m entre a cortina e a parede, na perpendicular à fachada |
+| Distância do prédio | m entre a cortina e o plano da parede, medida na perpendicular à parede |
 | Altura do prédio | m do topo acima do piso de referência da cortina |
+| Rotação da parede do prédio | ° entre a perpendicular da parede e a da fachada; 0 = paralela. É raro o prédio vizinho ser paralelo |
 | Azimute do prédio (início / fim) | faixa de azimutes em que o prédio é visto da cortina (a ordem não importa; vale o arco menor). **Iguais (0 e 0) = sem limite**, o recomendado se você não mediu onde o prédio acaba |
 
-Com os quatro preenchidos, a borda da cortina sobe até a altura da sombra
-(`altura − distância · tan φ`) menos a margem, e o motivo passa a ser `building_edge`.
-Quando a sombra cobre todo o vão, o motivo é `building_shadow` e a cortina abre.
-O sensor **Altura da sombra do prédio** mostra o valor calculado, para você comparar com
-o que enxerga. **Deixe o perfil de horizonte vazio para o mesmo prédio**, senão ele abre
-a cortina antes da hora. Veja `docs/GEOMETRIA.md`, seção 7.
+Com isso preenchido, a borda da cortina sobe até a altura da sombra menos a margem, e o
+motivo passa a ser `building_edge`. Quando a sombra cobre todo o vão, o motivo é
+`building_shadow` e a cortina abre. O sensor **Altura da sombra do prédio** mostra o valor
+calculado, para comparar com o que você vê. **Deixe o perfil de horizonte vazio para o
+mesmo prédio**, senão ele abre a cortina antes da hora.
+
+**Como calibrar** (4 a 6 observações): fotografe a cortina em horários diferentes, de
+preferência em dias e azimutes diferentes, e anote o horário e a altura em que a sombra
+cobre a cortina. Veja `docs/GEOMETRIA.md`, seção 7, para o ajuste de altura, distância e
+rotação e um exemplo real.
 
 ## Entidades de cada cortina
 

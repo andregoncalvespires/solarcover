@@ -1,28 +1,37 @@
-"""Prédio vizinho como parede de topo plano, paralela à fachada.
+"""Prédio vizinho como parede de topo plano, em qualquer ângulo em relação à fachada.
 
-Vista lateral, com ``x`` a distância (cm) perpendicular à fachada e ``z`` a altura::
+Vista lateral, ``L`` é a distância horizontal, ao longo da direção do sol, entre a
+cortina e o plano da parede, e ``H`` a altura do topo::
 
-                       topo (x = d, z = H)
+                       topo (L, H)
                           ■──────── raio rasante ao topo, em direção ao sol
                           █
-    cortina (x = 0)       █
+    cortina               █
          │                █
     piso ┴────────────────█
 
-Um raio que cruza o plano da cortina na altura ``z`` e segue, ao contrário do
-sol, até ``x = d`` estaria na altura ``z + d·t``, com ``t = tan(elev) / cos(Δ)``
-(a mesma tangente do ângulo de perfil usada em ``geometry``).  Ele passa por
-cima do prédio se ``z + d·t >= H``.  Logo a sombra do prédio cobre a cortina até
+A parede tem normal de azimute ``ν = fachada + rotação`` e fica a ``d`` da cortina
+medido nessa normal.  Para o sol no azimute ``a``, o raio horizontal chega ao plano da
+parede depois de ``L = d / cos(a − ν)``; um raio que cruza a cortina na altura ``z``
+estaria então na altura ``z + L·tan(elev)`` e passa por cima do prédio se isso for
+``>= H``.  Logo a sombra do prédio cobre a cortina até
 
-    z_sombra = H − d·t
+    z_sombra = H − L·tan(elev)
 
-e acima dessa altura o sol entra.  Se ``z_sombra <= 0`` o prédio não faz sombra
-na cortina; se ``z_sombra`` passa da viga, a sombra cobre todo o vão.
+e acima dessa altura o sol entra.  Com a parede paralela à fachada (rotação 0),
+``L·tan(elev) = d·tan(elev) / cos(Δ)``, a tangente do ângulo de perfil.  Se
+``z_sombra <= 0`` o prédio não faz sombra na cortina; se passa da viga, a sombra cobre
+todo o vão.  Se ``cos(a − ν) <= 0`` o sol está do lado de trás da parede e ela não
+sombreia nada.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+
+_MIN_COSINE = 0.05
+"""Abaixo disso o sol é rasante ao plano da parede e a distância explode."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,9 +39,11 @@ class Building:
     """Parede vizinha que faz sombra na cortina."""
 
     distance_cm: float = 0.0
-    """Distância horizontal entre a cortina e o prédio, medida na normal da fachada."""
+    """Distância entre a cortina e o plano da parede, medida na normal da parede."""
     height_cm: float = 0.0
     """Altura do topo do prédio acima do piso de referência da cortina."""
+    rotation: float = 0.0
+    """Ângulo (°) da normal da parede em relação à normal da fachada; 0 = paralela."""
     azimuth_from: float = 0.0
     """Início da faixa de azimutes em que o prédio é visto da cortina (= fim: sem limite)."""
     azimuth_to: float = 0.0
@@ -63,6 +74,15 @@ class Building:
             start, end = end, start
         return (azimuth - start) % 360.0 <= (end - start) % 360.0
 
-    def shadow_height(self, tan_profile: float) -> float:
-        """Altura (cm) até onde a sombra cobre a cortina; ``<= 0`` se não há sombra."""
-        return self.height_cm - self.distance_cm * tan_profile
+    def shadow_height(
+        self, *, azimuth: float, elevation: float, facade_azimuth: float
+    ) -> float | None:
+        """Altura (cm) até onde a sombra cobre a cortina (``<= 0`` se não há sombra).
+
+        ``None`` quando o sol está atrás do plano da parede (ela não faz sombra).
+        """
+        cosine = math.cos(math.radians(azimuth - (facade_azimuth + self.rotation)))
+        if cosine <= _MIN_COSINE:
+            return None
+        reach = self.distance_cm / cosine
+        return self.height_cm - reach * math.tan(math.radians(min(elevation, 89.9)))

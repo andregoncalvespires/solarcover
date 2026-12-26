@@ -28,7 +28,7 @@ EXPECTED_ENTITIES = {
     "binary_sensor": 4,
     "switch": 1,
     "button": 1,
-    "number": 12,
+    "number": 13,
 }
 
 

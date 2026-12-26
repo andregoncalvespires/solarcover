@@ -54,6 +54,7 @@ NUMBERS: tuple[NumberEntityDescription, ...] = (
     _number("manual_pause", 0, 480, 5, UnitOfTime.MINUTES),
     _number("building_distance", 0, 200, 0.1, UnitOfLength.METERS),
     _number("building_height", 0, 200, 0.1, UnitOfLength.METERS),
+    _number("building_rotation", -89, 89, 1, DEGREE),
     _number("building_azimuth_from", 0, 360, 1, DEGREE),
     _number("building_azimuth_to", 0, 360, 1, DEGREE),
 )

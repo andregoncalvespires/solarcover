@@ -92,6 +92,9 @@
       },
       "building_azimuth_to": {
         "default": "mdi:compass-outline"
+      },
+      "building_rotation": {
+        "default": "mdi:rotate-3d-variant"
       }
     }
   }
